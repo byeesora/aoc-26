@@ -21,6 +21,8 @@ fn solve(map: &Vec<Vec<char>>) -> usize {
                     continue;
                 }
 
+                side += 1;
+
                 if i + side >= map.len() {
                     continue;
                 }
