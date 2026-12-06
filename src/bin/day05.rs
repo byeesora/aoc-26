@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug)]
 enum Buttons {
@@ -60,13 +60,13 @@ fn parse(input: &String) -> Vec<Buttons> {
     vec
 }
 
-fn solve(buttons: Vec<Buttons>) -> i64 {
+fn solve(buttons: &Vec<Buttons>) -> i64 {
     let mut nums : HashMap<i64, &[&Buttons]>= HashMap::new();
     let mut combinations: Vec<Vec<&Buttons>> = Vec::new();
 
-    for x in &buttons {
-        for y in &buttons {
-            for z in &buttons {
+    for x in buttons {
+        for y in buttons {
+            for z in buttons {
                 combinations.push(vec![z, y, x])
             }
         }
@@ -88,8 +88,31 @@ fn solve(buttons: Vec<Buttons>) -> i64 {
     nums.keys().into_iter().sum()
 }
 
+fn solve_part2(buttons: &Vec<Buttons>) -> i64 {
+    let mut nums : HashSet<i64>= HashSet::new();
+    let mut changed = true;
+    nums.insert(0);
+
+    while changed {
+        let mut new_numbers: HashSet<i64>= HashSet::new();
+        changed = false;
+        for num in nums.iter().collect::<Vec<&i64>>() {
+            for button in buttons {
+                let n = button.execute(*num);
+                if !new_numbers.contains(&n) && !nums.contains(&n) && n < 10000 {
+                    new_numbers.insert(n);
+                    changed = true;
+                }
+            }
+        }
+        nums.extend(new_numbers);
+    }
+    nums.into_iter().sum()
+}
+
 fn main() {
     let s = String::from(AOC_INPUT);
     let buttons = parse(&s);
-    println!("Sum of the different numbers: {}", solve(buttons))
+    println!("Sum of the different numbers(part 1): {}", solve(&buttons));
+    println!("Sum of the different numbers(part 2): {}", solve_part2(&buttons));
 }
