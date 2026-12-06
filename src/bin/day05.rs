@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+
+#[derive(Debug)]
 enum Buttons {
     Append(i64),
     Multiply(i64),
@@ -6,6 +9,8 @@ enum Buttons {
     Octal(),
     Bskp(),
 }
+
+const AOC_INPUT: &str = "[bksp] [2] [9] [0->4] [*9] [/2] [oct] [*6] [1->9]";
 
 impl Buttons {
     fn execute(&self, number: i64) -> i64 {
@@ -17,9 +22,9 @@ impl Buttons {
                 number.to_string()
                        .replace(x, y)
                        .parse()
-                       .expect("Replace parsing error:")
+                       .unwrap()
             },
-            Buttons::Octal() => i64::from_str_radix(&number.to_string(), 8).unwrap(),
+            Buttons::Octal() => format!("{:o}", number).parse::<i64>().unwrap(),
             Buttons::Bskp() => number / 10
         }
     }
@@ -27,48 +32,64 @@ impl Buttons {
 
 fn parse(input: &String) -> Vec<Buttons> {
     let mut vec = Vec::new();
-    for split in input.split(' ') {
 
-        if split.contains("oct") {
-            vec.push(Buttons::Bskp());
-            continue;
-        }
+    for split in input.split_whitespace() {
+        let split = &split[1..split.len() - 1];
 
-        if split.contains("bskp") {
-            vec.push(Buttons::Bskp());
-            continue;
-        }
+        match split.as_bytes() {
+            b"bksp" => vec.push(Buttons::Bskp()),
+            b"oct" => vec.push(Buttons::Octal()),
+            &[a] => {
+                vec.push(Buttons::Append((a as char).to_digit(10).unwrap() as i64));
+            }
+            &[operator, a] => {
+                let a = (a as char).to_digit(10).unwrap() as i64;
 
-        let operation: Vec<char> = split[1 .. split.len() - 1].chars().collect();
-
-        match operation.len() {
-            1 => vec.push(Buttons::Append(operation[0].to_string().parse().unwrap())),
-            2 =>  {
-                let operator = operation[0];
-                let a = operation[1].to_digit(10).unwrap();
-
-                if operator == '*' {
-                    vec.push(Buttons::Multiply(a as i64))
-                }
-                else if operator == '/' {
-                    vec.push(Buttons::Divide(a as i64))
-                }
-                else {
-                    panic!("Well ... that wasnt supposed to happen");
+                match operator as char {
+                    '*' => vec.push(Buttons::Multiply(a)),
+                    '/' => vec.push(Buttons::Divide(a)),
+                    _ => panic!("Unknown operator: {operator}"),
                 }
             }
-            4 => {
-                let a = operation[0].to_string();
-                let b = operation[3].to_string();
-                vec.push(Buttons::Replace(a, b))
+            &[a, b'-', b'>', b] => {
+                vec.push(Buttons::Replace((a as char).to_string(), (b as char).to_string()));
             }
-            _ => {panic!("operation size weird")}
+            _ => panic!("Unexpected operation format"),
         }
     }
     vec
 }
 
-fn main() {
-    let s = String::from("[bksp] [2] [9] [0->4] [*9] [/2] [oct] [*6] [1->9]");
+fn solve(buttons: Vec<Buttons>) -> i64 {
+    let mut nums : HashMap<i64, &[&Buttons]>= HashMap::new();
+    let mut combinations: Vec<Vec<&Buttons>> = Vec::new();
 
+    for x in &buttons {
+        for y in &buttons {
+            for z in &buttons {
+                combinations.push(vec![z, y, x])
+            }
+        }
+    }
+
+    for vec in &combinations {
+        for i in 1 .. 4 {
+            let slice = &vec[0 .. i];
+            let mut num = 0;
+            for button in slice {
+                num = button.execute(num);
+            }
+            if !nums.contains_key(&num) {
+                nums.insert(num, slice);
+            }
+        }
+    }
+    
+    nums.keys().into_iter().sum()
+}
+
+fn main() {
+    let s = String::from(AOC_INPUT);
+    let buttons = parse(&s);
+    println!("Sum of the different numbers: {}", solve(buttons))
 }
