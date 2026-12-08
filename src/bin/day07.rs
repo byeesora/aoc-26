@@ -7,6 +7,7 @@ type Coords = (i32, i32);
 
 const INPUT_PATH: &str = "/home/sora/projects/adventofcode/2026/inputs/day07.in";
 
+#[derive(Debug)]
 enum LocationType {
    IsAt(Coords),
    IsFrom(Coords, String),
@@ -14,56 +15,66 @@ enum LocationType {
 }
 
 fn parse_int_signed(s: &str) -> i32 { 
-    println!("{s}");
-    if s.contains("+") {
-        s[1..].parse().unwrap()
-    }
-    else {
-        let num = 0 - s[1..].parse::<i32>().unwrap();
-        num
-    }
+    s.trim().parse().unwrap()
 }
 
-fn parse() -> HashMap<String ,LocationType> {
-    let f = File::open(INPUT_PATH).expect("File open failed: ");
+fn parse() -> HashMap<String, LocationType> {
+    let f = File::open(INPUT_PATH).expect("File open failed");
     let f = BufReader::new(f);
-    let mut locs: HashMap<String, LocationType> = HashMap::new();
+    let mut locs = HashMap::new();
 
     for line in f.lines() {
         let line = line.unwrap();
-        let (point, _) = line.split_once(" ").unwrap();
+        let (point, rest) = line.split_once(" is ").unwrap();
         let point = point.trim().to_string();
 
-        if line.contains("at") {
-            let (_, coords)= line.split_once("at").unwrap();
+        if let Some(coords) = rest.strip_prefix("at ") {
             let (x, y) = coords.split_once(",").unwrap();
-            locs.insert(point,
-                LocationType::IsAt((parse_int_signed(x.trim()), 
-                                                    parse_int_signed(y.trim()))));
-        }
-        else if line.contains("between") {
-            let (_, coords)= line.split_once("between").unwrap();
-            let (x, y) = coords.split_once("and").unwrap();
-            locs.insert(point,
-                LocationType::IsBetween(x.trim().to_string(), y.trim().to_string()));
-        }
-        else if line.contains("from") {
-            let (_, rest) = line.split_once("is").unwrap();
-            let (coords_str, to) = rest.split_once("from").unwrap();
-            println!("{} {}",coords_str, to);
-            let (x, y) = coords_str.split_once(",").unwrap();
-            let coords = (parse_int_signed(x.trim()), parse_int_signed(y.trim()));
 
-            locs.insert(point, LocationType::IsFrom(coords, to.trim().to_string()));
+            locs.insert(
+                point,
+                LocationType::IsAt((
+                    parse_int_signed(x),
+                    parse_int_signed(y),
+                )),
+            );
+        }
+        else if let Some(coords) = rest.split_once(" from ") {
+            let (coords_str, target) = coords;
+            let (x, y) = coords_str.split_once(",").unwrap();
+
+            locs.insert(
+                point,
+                LocationType::IsFrom(
+                    (parse_int_signed(x), parse_int_signed(y)),
+                    target.trim().to_string(),
+                ),
+            );
+        }
+        else if let Some(coords) = rest.strip_prefix("between ") {
+            let (p1, p2) = coords.split_once(" and ").unwrap();
+
+            locs.insert(
+                point,
+                LocationType::IsBetween(
+                    p1.trim().to_string(),
+                    p2.trim().to_string(),
+                ),
+            );
         }
         else {
-            panic!("Invalid input format");
+            panic!("Invalid input format: {}", line);
         }
     }
+
     locs
 }
 
 fn get_coords(loc: &String, locs: &HashMap<String, LocationType>) -> Coords {
+    if !&locs.contains_key(loc) {
+        
+    }
+
     match &locs[loc] {
         LocationType::IsAt(coord) => *coord,
         LocationType::IsFrom(coord, point) => {
@@ -82,5 +93,6 @@ fn get_coords(loc: &String, locs: &HashMap<String, LocationType>) -> Coords {
 fn main() {
     let locs = parse();
     println!("SHOVEL coords: {:?}", get_coords(&"SHOVEL".to_string(), &locs));
+    println!("X coords: {:?}", get_coords(&"X".to_string(), &locs));
 
 }
